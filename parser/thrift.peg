@@ -575,7 +575,8 @@ DoubleConstantValue = ('+' / '-')? (Digit* '.' Digit+  Exponent? / Digit+ Expone
 
 Exponent = ('e' / 'E') IntConstant
 
-Annotations <- lpar:LPAR annos:Annotation+ rpar:RPAR {
+// The list may be empty, as in the Thrift compiler
+Annotations <- lpar:LPAR annos:Annotation* rpar:RPAR {
 	return NewAnnotations(lpar.(*LParKeyword), rpar.(*RParKeyword), toAnnotationSlice(annos), NewLocationFromCurrent(c)), nil
 }
 

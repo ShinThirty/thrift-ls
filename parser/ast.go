@@ -4110,11 +4110,9 @@ func (a *Annotations) Equals(node Node) bool {
 		return false
 	}
 
-	if (a == nil && an != nil) ||
-		(a != nil && an == nil) {
-		return false
-	} else if a == nil && an == nil {
-		return true
+	// an empty list, as in (), is the same as none, and the formatter drops it
+	if a == nil || an == nil {
+		return (a == nil || len(a.Annotations) == 0) && (an == nil || len(an.Annotations) == 0)
 	}
 
 	if a.BadNode != an.BadNode {

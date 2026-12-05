@@ -120,11 +120,8 @@ func MustFormatFieldType(ft *parser.FieldType) string {
 	}
 
 	annos := ""
-	if ft.Annotations != nil {
-		annos = MustFormatAnnotations(ft.Annotations)
-		if len(ft.Annotations.Annotations) > 0 {
-			annos = " " + annos
-		}
+	if ft.Annotations != nil && len(ft.Annotations.Annotations) > 0 {
+		annos = " " + MustFormatAnnotations(ft.Annotations)
 	}
 
 	tn := MustFormatTypeName(ft.TypeName)

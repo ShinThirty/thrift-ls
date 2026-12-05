@@ -77,3 +77,53 @@ struct Foo {
 		})
 	}
 }
+
+func Test_FormatEmptyAnnotations(t *testing.T) {
+	doc := `namespace go demo ()
+
+typedef string Name ()
+
+enum E {
+A = 1 ()
+} ()
+
+const i32 C = 1 ()
+
+struct S {
+1: list<string> () a ()
+} ()
+
+exception X {
+}()
+
+service Svc {
+void ping(1: string a ()) throws (1: X x ()) ()
+} ()`
+
+	expected := `namespace go demo
+
+typedef string Name
+
+enum E {
+    A = 1
+}
+
+const i32 C = 1
+
+struct S {
+    1: list<string> a
+}
+
+exception X {}
+
+service Svc {
+    void ping(1: string a) throws (1: X x)
+}`
+
+	ast, err := parser.Parse("test.thrift", []byte(doc))
+	assert.NoError(t, err)
+
+	formatted, err := FormatDocumentWithValidation(ast.(*parser.Document), true)
+	assert.NoError(t, err)
+	assert.Equal(t, expected, formatted)
+}
