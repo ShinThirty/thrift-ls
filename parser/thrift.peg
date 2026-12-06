@@ -346,7 +346,18 @@ FieldWithThrow = Field / x:( ReservedComments !(( '}' Indent*) / DefinitionStart
 	return x.([]any)[2], nil
 }
 
-Field = comments:ReservedComments index:FieldId required:FieldReq? fieldType:FieldType ref:REFERENCE? id:Identifier value:(EQUAL ConstValue)? annos:Annotations? sep:ListSeparator? lineComments:ReservedEndLineComments {
+Field = &FieldId v:FieldWithOptionalId {
+	return v, nil
+}
+
+// The Thrift compiler accepts a field without an id: it assigns a negative one and warns.
+// Only a function's arguments and throws may leave it out here, which keeps the error
+// recovery in a struct, a union or an exception, where a field begins with its id
+FieldWithOptionalId = comments:ReservedComments index:FieldId? required:FieldReq? fieldType:FieldType ref:REFERENCE? id:Identifier value:(EQUAL ConstValue)? annos:Annotations? sep:ListSeparator? lineComments:ReservedEndLineComments {
+	var indexV *FieldIndex
+	if index != nil {
+		indexV = index.(*FieldIndex)
+	}
         var constV *ConstValue
 	var equalKeyword *EqualKeyword
 	if value !=  nil {
@@ -362,7 +373,7 @@ Field = comments:ReservedComments index:FieldId required:FieldReq? fieldType:Fie
 		referenceV = ref.(*ReferenceKeyword)
 	}
 
-	return NewField(equalKeyword, toListSeparatorKeyword(sep), comments.([]*Comment), lineComments.([]*Comment), toAnnotations(annos), index.(*FieldIndex), requiredV, fieldType.(*FieldType), referenceV, id.(*Identifier), constV, NewLocationFromCurrent(c)), nil
+	return NewField(equalKeyword, toListSeparatorKeyword(sep), comments.([]*Comment), lineComments.([]*Comment), toAnnotations(annos), indexV, requiredV, fieldType.(*FieldType), referenceV, id.(*Identifier), constV, NewLocationFromCurrent(c)), nil
 }
 
 
@@ -414,7 +425,7 @@ Function = comments:ReservedComments oneway:ONEWAY? ft:FunctionType name:Definit
 	return x.([]any)[2], nil
 } //{errIdentifier} ErrFunctionIdentifier //{errField} ErrFunctionArgument
 
-FunctionFieldWithThrow = v:Field {
+FunctionFieldWithThrow = v:FieldWithOptionalId {
 	return v, nil
 } /  x:(comments:ReservedComments &(index:FieldId required:FieldReq? fieldType:FieldType) %{errField})  {
 	return x.([]any)[2], nil
@@ -423,7 +434,7 @@ FunctionFieldWithThrow = v:Field {
 
 FunctionType  <- VOID / FieldType
 
-Throws <- throws:THROWS lpar:LPAR fields:Field* rpar:RPAR {
+Throws <- throws:THROWS lpar:LPAR fields:FieldWithOptionalId* rpar:RPAR {
 	return NewThrows(throws.(*ThrowsKeyword), lpar.(*LParKeyword), rpar.(*RParKeyword), toFieldSlice(fields), NewLocationFromCurrent(c)), nil
 }
 

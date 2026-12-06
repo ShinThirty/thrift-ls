@@ -405,3 +405,39 @@ service Demo {
 		})
 	}
 }
+
+func Test_FieldIDCheck_MissingID(t *testing.T) {
+	file1 := `service Demo {
+  void Ping(string name, 1: i32 count) throws (Error err)
+}
+`
+	ss := buildSnapshotForTest([]*cache.FileChange{
+		{
+			URI:     "file:///tmp/user.thrift",
+			Version: 0,
+			Content: []byte(file1),
+			From:    cache.FileChangeTypeDidOpen,
+		},
+	})
+
+	got, err := (&FieldIDCheck{}).Diagnostic(context.TODO(), ss, []uri.URI{"file:///tmp/user.thrift"})
+	assert.NoError(t, err)
+
+	warning := func(start, end uint32) protocol.Diagnostic {
+		return protocol.Diagnostic{
+			Range: protocol.Range{
+				Start: protocol.Position{Line: 1, Character: start},
+				End:   protocol.Position{Line: 1, Character: end},
+			},
+			Severity: protocol.DiagnosticSeverityWarning,
+			Source:   "thrift-ls",
+			Message:  "field id missing: the Thrift compiler assigns one, which may conflict or not be backwards compatible",
+		}
+	}
+	assert.Equal(t, DiagnosticResult{
+		"file:///tmp/user.thrift": {
+			warning(19, 23), // name
+			warning(53, 56), // err
+		},
+	}, got)
+}

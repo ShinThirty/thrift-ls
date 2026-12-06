@@ -293,3 +293,30 @@ service Tree {
 		})
 	}
 }
+
+func TestFormatFunctionFieldsWithoutID(t *testing.T) {
+	FieldLineComma = FieldLineCommaDisable
+
+	ast, err := parser.Parse("test.thrift", []byte(`service S {
+void a(string name, 2: i32 count) throws (E e, 2: F f)
+}`))
+	assert.NoError(t, err)
+
+	formated, err := FormatDocumentWithValidation(ast.(*parser.Document), true)
+	assert.NoError(t, err)
+	assert.Equal(t, `service S {
+    void a(string name, 2: i32 count) throws (E e, 2: F f)
+}`, formated)
+
+	// a comment above a field without an id
+	ast, err = parser.Parse("test.thrift", []byte(`service S {
+void a() throws (
+// about e
+E e
+)
+}`))
+	assert.NoError(t, err)
+
+	_, err = FormatDocumentWithValidation(ast.(*parser.Document), true)
+	assert.NoError(t, err)
+}

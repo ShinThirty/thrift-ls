@@ -56,7 +56,20 @@ func (c *FieldIDCheck) diagnostic(ctx context.Context, ss *cache.Snapshot, file 
 		fieldIDSet := make(map[int][]*parser.Field)
 		for i := range fields {
 			field := fields[i]
-			if field.Index == nil || field.Index.BadNode {
+			if field.BadNode {
+				continue
+			}
+			if field.Index == nil {
+				// as the Thrift compiler warns
+				ret = append(ret, protocol.Diagnostic{
+					Range:    lsputils.ASTNodeToRange(field.Identifier),
+					Severity: protocol.DiagnosticSeverityWarning,
+					Source:   "thrift-ls",
+					Message:  "field id missing: the Thrift compiler assigns one, which may conflict or not be backwards compatible",
+				})
+				continue
+			}
+			if field.Index.BadNode {
 				continue
 			}
 			fieldIDSet[field.Index.Value] = append(fieldIDSet[field.Index.Value], field)

@@ -82,3 +82,26 @@ void insert(1: Node & node) throws (1: TreeError & err)
 	assert.Equal(t, "&", fn.Throws.Fields[0].ReferenceKeyword.Literal.Text)
 	assert.Equal(t, "err", fn.Throws.Fields[0].Identifier.Name.Text)
 }
+
+func Test_ParseFunctionFieldWithoutID(t *testing.T) {
+	demoContent := `service Demo {
+  void Ping(string name, 2: i32 count) throws (Error err, 2: Error err2)
+}
+`
+	ast, err := parser.Parse("test.thrift", []byte(demoContent))
+	assert.NoError(t, err)
+	assert.NotNil(t, ast)
+
+	fn := ast.(*parser.Document).Services[0].Functions[0]
+	assert.False(t, fn.ChildrenBadNode())
+
+	assert.Len(t, fn.Arguments, 2)
+	assert.Nil(t, fn.Arguments[0].Index)
+	assert.Equal(t, "name", fn.Arguments[0].Identifier.Name.Text)
+	assert.Equal(t, 2, fn.Arguments[1].Index.Value)
+
+	assert.Len(t, fn.Throws.Fields, 2)
+	assert.Nil(t, fn.Throws.Fields[0].Index)
+	assert.Equal(t, "err", fn.Throws.Fields[0].Identifier.Name.Text)
+	assert.Equal(t, 2, fn.Throws.Fields[1].Index.Value)
+}

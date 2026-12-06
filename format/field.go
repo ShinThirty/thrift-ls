@@ -69,7 +69,7 @@ func MustFormatOneLineFields(fields []*parser.Field) string {
 
 func MustFormatField(field *parser.Field, space string, indent string, oneline bool) string {
 	comments, annos := formatCommentsAndAnnos(field.Comments, field.Annotations, indent)
-	if len(field.Comments) > 0 && lineDistance(field.Comments[len(field.Comments)-1], field.Index) > 1 {
+	if len(field.Comments) > 0 && lineDistance(field.Comments[len(field.Comments)-1], fieldStart(field)) > 1 {
 		comments = comments + "\n"
 	}
 
@@ -93,7 +93,12 @@ func MustFormatField(field *parser.Field, space string, indent string, oneline b
 		}
 		value = fmt.Sprintf("%s%s%s%s", equalSpace, MustFormatKeyword(field.EqualKeyword.Keyword), equalSpace, MustFormatConstValue(field.ConstValue, indent, false))
 	}
-	str := fmt.Sprintf("%s%d:%s%s%s%s%s%s%s", indent, field.Index.Value, space, required, MustFormatFieldType(field.FieldType), space, reference, MustFormatIdentifier(field.Identifier, ""), value)
+	// the id is optional, as in the Thrift compiler
+	index := ""
+	if field.Index != nil {
+		index = fmt.Sprintf("%d:%s", field.Index.Value, space)
+	}
+	str := fmt.Sprintf("%s%s%s%s%s%s%s%s", indent, index, required, MustFormatFieldType(field.FieldType), space, reference, MustFormatIdentifier(field.Identifier, ""), value)
 	buf.WriteString(str)
 	buf.WriteString(annos)
 	if FieldLineComma == FieldLineCommaAdd && !oneline {
@@ -161,14 +166,19 @@ func needAddtionalLineForFields(preNode, curNode parser.Node) bool {
 	if len(curField.Comments) > 0 {
 		curStartLine = curField.Comments[0].Pos().Line
 	} else {
-		if curField.Index != nil {
-			curStartLine = curField.Index.Pos().Line
-		} else if curField.RequiredKeyword != nil {
-			curStartLine = curField.RequiredKeyword.Pos().Line
-		} else {
-			curStartLine = curField.FieldType.Pos().Line
-		}
+		curStartLine = fieldStart(curField).Pos().Line
 	}
 
 	return curStartLine-preNode.End().Line > 1
+}
+
+// fieldStart returns the first node of a field after its comments
+func fieldStart(field *parser.Field) parser.Node {
+	if field.Index != nil {
+		return field.Index
+	} else if field.RequiredKeyword != nil {
+		return field.RequiredKeyword
+	}
+
+	return field.FieldType
 }
